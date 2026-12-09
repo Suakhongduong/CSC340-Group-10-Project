@@ -61,17 +61,22 @@
 
 ## 2. Functional Requirements (User Stories)
 ## 2.1 Customer Stories
-* US-1 - Create and Modify Customer Profile
-
-Story: As a customer, I want to be able to create and modify my profile, so that my personal and contact information is kept up to date
+* US-1 -Create and Modify Customer Profile
+Story: As a customer, I want to be able to create and modify my profile, so that my personal and contact information is kept up to date.
 
 Acceptance:
 ```gherkin
-Scenario: Customer create a profile
+Scenario: Customer creates a profile
   Given the customer does not have a profile and is on the account creation page
-  When the customer enters their name, contact info, and address and clicks "Create Account"
-  Then the system creates and save the profile displays the customer's account
+  When the customer enters their name, contact information, and address and clicks "Create Account"
+  Then the system creates and saves the customer's profile
   And the customer can view their profile
+
+Scenario: Customer modifies their profile
+  Given the customer has an existing profile
+  When the customer updates their personal or contact information and saves their changes
+  Then the system saves the updated profile
+  And displays the updated information
 ```
 
 * US-2 - Search for Services
@@ -101,28 +106,27 @@ Scenario: Customer filters providers
 ```
 
 * US-4 -View Provider Profile
-
-Story: As a customer, I want to view a provider's profile, so that I can review their qualifications and services before booking.
+Story: As a customer, I want to view a provider's profile, so that I can review their information and services before booking.
 
 Acceptance:
 ```gherkin
-Scenario: Customer views a provider profile 
- Given the customer is viewing a list of service providers 
- When the customer clicks on a provider's name or profile
- Then the system displays the provider's services, qualifications, ratings, and available appointments
- And the customer can view the provider's profile
+Scenario: Customer views a provider profile
+  Given the customer is viewing a list of service providers
+  When the customer selects a provider's profile
+  Then the system displays the provider's name, biography, service type, hourly rate, ratings, and reviews
+  And the customer can request a quote
 ```
 
 * US-5 -Request a Quote
- Story: As a customer, I want to request a price quote from a provider, so that I can know the estimated cost before booking a service.
+Story: As a customer, I want to request a price quote from a provider, so that I can know the estimated cost before booking a service.
 
- Acceptance:
+Acceptance:
 ```gherkin
 Scenario: Customer requests a quote
   Given the customer is viewing a provider's profile
-  When the customer selects a service and clicks "Request Quote"
-  Then the system sends the quote request to the selected provider
-  And the customer can request a quote
+  When the customer selects a service, enters a service description and address, and submits the quote request
+  Then the system saves the quote request for the selected provider
+  And displays the pending quote request on the customer's appointments page
 ```
 * US-6 -Accept a Quote and Schedule a Service
 Story: As a customer, I want to accept a provider's quote and choose an appointment time, so that I can schedule my home repair service.
@@ -131,8 +135,10 @@ Acceptance:
 ```gherkin
 Scenario: Customer accepts a quote
   Given the customer has received a quote from a provider
-  When the customer clicks "Accept Quote" and selects an available date and time
-  Then the system creates the customer's appointment
+  When the customer selects one of the provider's proposed appointment times and clicks "Accept Quote"
+  Then the system creates and saves the customer's appointment
+  And displays the appointment under upcoming appointments
+  And removes the accepted quote from the active quotes list
 ```
 * US-7 -View Appointments
 Story: As a customer, I want to view my upcoming and previous appointments, so that I can keep track of my services.
@@ -163,6 +169,9 @@ Scenario: Customer leaves a review
   Given the customer's service has been completed
   When the customer selects "Leave a Review," chooses a rating, writes a review, and submits it
   Then the system saves the rating and review to the provider's profile
+  And updates the provider's average rating
+  And displays "Review Submitted" on the completed appointment
+  And prevents the customer from submitting another review for the same appointment
 ```
 * US-10 -Return Home Using Logo
 
