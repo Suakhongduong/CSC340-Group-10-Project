@@ -8,7 +8,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.time.format.DateTimeParseException;
 
 @RestController
 @RequestMapping("/api")
@@ -46,6 +49,50 @@ public class AppointmentController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    // Accept a quote and schedule an appointment
+    @PostMapping("/customers/{customerId}/service-requests/{requestId}/accept")
+    public ResponseEntity<?> acceptQuote(
+            @PathVariable Long customerId,
+            @PathVariable Long requestId,
+            @RequestBody Map<String, String> body) {
+
+        try {
+
+            String time = body.get("selectedTime");
+
+            if (time == null || time.isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("message",
+                                "Please select an appointment time."));
+            }
+
+            LocalDateTime selectedTime = LocalDateTime.parse(time);
+
+            var saved = appointmentService.acceptQuoteAndSchedule(
+                    customerId,
+                    requestId,
+                    selectedTime);
+
+            if (saved.isEmpty()) {
+                return ResponseEntity.status(404)
+                        .body(Map.of("message",
+                                "Service request not found."));
+            }
+
+            return ResponseEntity.status(201).body(saved.get());
+
+        } catch (DateTimeParseException error) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Invalid appointment time."));
+
+        } catch (IllegalArgumentException error) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", error.getMessage()));
+        }
+    }
+
     // Delete an appointment
     @DeleteMapping("/appointments/{id}")
     public ResponseEntity<Void> deleteAppointment(@PathVariable Long id) {
@@ -56,7 +103,7 @@ public class AppointmentController {
 
         return ResponseEntity.notFound().build();
     }
-    
+
     // Reschedule an appointment
     @PutMapping("/appointments/{id}")
     public ResponseEntity<Appointment> rescheduleAppointment(
@@ -80,11 +127,11 @@ public class AppointmentController {
     }
 
     // Get all appointments belonging to a customer
-@GetMapping("/customers/{customerId}/appointments")
-public List<Appointment> getAppointmentsByCustomer(
-        @PathVariable Long customerId) {
+    @GetMapping("/customers/{customerId}/appointments")
+    public List<Appointment> getAppointmentsByCustomer(
+            @PathVariable Long customerId) {
 
-    return appointmentService.getAppointmentsByCustomer(customerId);
-}
+        return appointmentService.getAppointmentsByCustomer(customerId);
+    }
 
 }

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,35 +44,24 @@
     <main class="content-page">
 
 
+        <p id="profile-message" role="status"></p>
+
         <section class="provider-profile-header">
 
-            <div class="large-provider-initials">
-                MJ
+            <div class="large-provider-initials" id="provider-initials">
             </div>
-
 
             <div class="provider-heading">
 
                 <span class="blue-label">
-                    VERIFIED PROFESSIONAL
+                    HOMEFIX PROFESSIONAL
                 </span>
 
-                <h1>
-                    Marcus Johnson
-                </h1>
+                <h1 id="provider-name"></h1>
 
-                <p>
-                    Licensed Plumber
-                </p>
+                <p id="provider-service"></p>
 
-                <div class="rating-large">
-
-                    ★ 4.9
-
-                    <span>
-                        38 customer reviews
-                    </span>
-
+                <div class="rating-large" id="provider-rating">
                 </div>
 
             </div>
@@ -87,15 +77,20 @@
 
                 <section class="information-card">
 
-                    <h2>
-                        About Marcus
-                    </h2>
+                    <h2>About the Professional</h2>
 
-                    <p>
-                        Marcus is a residential plumbing
-                        professional who provides repair,
-                        maintenance, and installation services.
-                    </p>
+                    <p id="provider-bio"></p>
+
+                </section>
+
+
+                <section class="information-card">
+
+                    <h2>Services Offered</h2>
+
+                    <div class="service-list">
+                        <span id="provider-service-type"></span>
+                    </div>
 
                 </section>
 
@@ -131,74 +126,27 @@
 
                 <section class="information-card">
 
-                    <h2>
-                        Qualifications
-                    </h2>
+                    <h2>Qualifications and Experience</h2>
 
-                    <ul>
+                    <p id="provider-qualifications"></p>
 
-                        <li>
-                            Licensed Plumber
-                        </li>
+                </section>
 
-                        <li>
-                            8+ years of experience
-                        </li>
+                <section class="information-card">
 
-                        <li>
-                            Background checked
-                        </li>
+                    <h2>Appointment Availability</h2>
 
-                        <li>
-                            Residential service specialist
-                        </li>
-
-                    </ul>
+                    <p>Availability has not been published.
+                        Contact the provider to confirm available times.</p>
 
                 </section>
 
 
                 <section class="information-card">
 
-                    <h2>
-                        Customer Reviews
-                    </h2>
+                    <h2>Customer Reviews</h2>
 
-
-                    <div class="customer-review">
-
-                        <div>
-                            ★★★★★
-                        </div>
-
-                        <p>
-                            "Professional, on time, and explained
-                            the repair clearly."
-                        </p>
-
-                        <small>
-                            HomeFix Customer
-                        </small>
-
-                    </div>
-
-
-                    <div class="customer-review">
-
-                        <div>
-                            ★★★★★
-                        </div>
-
-                        <p>
-                            "The service was completed quickly
-                            and everything was clean afterward."
-                        </p>
-
-                        <small>
-                            HomeFix Customer
-                        </small>
-
-                    </div>
+                    <div id="provider-reviews"></div>
 
                 </section>
 
@@ -215,31 +163,20 @@
                     Need help with your home?
                 </h2>
 
-                <p>
-                    Request a quote from Marcus for
-                    your project.
-                </p>
+                <p id="quote-description"></p>
 
                 <div class="price">
-
                     From
-                    <strong>$85/hr</strong>
-
+                    <strong id="provider-price"></strong>
                 </div>
 
 
-                <a
-                    href="Booking.html"
-                    class="main-button full-width"
-                >
+                <a id="request-quote-button" class="main-button full-width">
                     Request a Quote
                 </a>
 
 
-                <a
-                    href="Providers.html"
-                    class="back-link"
-                >
+                <a href="Providers.html" class="back-link">
                     ← Back to Professionals
                 </a>
 
@@ -249,5 +186,156 @@
 
     </main>
 
+    <script>
+
+        const params = new URLSearchParams(window.location.search);
+        const providerId = params.get("id");
+
+        const message = document.getElementById("profile-message");
+
+        // Retrieve the selected provider.
+        async function loadProvider() {
+
+            if (!providerId || !/^[1-9]\d*$/.test(providerId)) {
+                message.textContent = "Invalid provider ID.";
+                return;
+            }
+
+            try {
+
+                const response = await fetch("/api/providers/" + providerId);
+
+                if (response.status === 404) {
+                    message.textContent = "Provider not found.";
+                    return;
+                }
+
+                if (!response.ok) {
+                    message.textContent = "Unable to load provider.";
+                    return;
+                }
+
+                const provider = await response.json();
+
+                // Display provider name and initials.
+                document.getElementById("provider-name").textContent =
+                    provider.name;
+
+                document.getElementById("provider-initials").textContent =
+                    provider.name.substring(0, 2).toUpperCase();
+
+                // Display service information.
+                document.getElementById("provider-service").textContent =
+                    provider.serviceType || "Service not specified";
+
+                document.getElementById("provider-service-type").textContent =
+                    provider.serviceType || "Service not specified";
+
+                // Display provider biography.
+                document.getElementById("provider-bio").textContent =
+                    provider.bio || "No description available.";
+
+                document.getElementById("provider-qualifications").textContent =
+                    provider.bio || "No professional background provided.";
+
+                // Display hourly rate.
+                document.getElementById("provider-price").textContent =
+                    provider.hourlyRate != null
+                        ? "$" + provider.hourlyRate + "/hr"
+                        : "Price not available";
+
+                // Display personalized quote description.
+                document.getElementById("quote-description").textContent =
+                    "Request a quote from " + provider.name + " for your project.";
+
+                document.getElementById("request-quote-button").href =
+                    "Booking.html?id=" + provider.id;
+
+                await loadReviews();
+
+            } catch (error) {
+
+                message.textContent = "Unable to load provider information.";
+                console.error(error);
+
+            }
+        }
+
+        // Retrieve reviews for the selected provider.
+        async function loadReviews() {
+
+            const reviewContainer = document.getElementById("provider-reviews");
+            const ratingDisplay = document.getElementById("provider-rating");
+
+            try {
+
+                const response = await fetch("/api/reviews");
+
+                if (!response.ok) {
+                    reviewContainer.textContent = "Unable to load reviews.";
+                    return;
+                }
+
+                const reviews = await response.json();
+
+                const matchingReviews = reviews.filter(function (review) {
+                    return review.provider != null &&
+                        review.provider.id === Number(providerId);
+                });
+
+                if (matchingReviews.length === 0) {
+                    ratingDisplay.textContent = "No ratings yet";
+                    reviewContainer.textContent = "No customer reviews yet.";
+                    return;
+                }
+
+                let total = 0;
+
+                matchingReviews.forEach(function (review) {
+                    total += review.rating;
+                });
+
+                const average = total / matchingReviews.length;
+
+                ratingDisplay.textContent = "★ " + average.toFixed(1);
+
+                const reviewCount = document.createElement("span");
+
+                reviewCount.textContent =
+                    matchingReviews.length + " customer reviews";
+
+                ratingDisplay.appendChild(reviewCount);
+
+                // Display individual customer reviews.
+                matchingReviews.forEach(function (review) {
+
+                    const card = document.createElement("div");
+                    card.className = "customer-review";
+
+                    const stars = document.createElement("div");
+                    stars.textContent = "★".repeat(review.rating);
+
+                    const comment = document.createElement("p");
+                    comment.textContent = review.comment;
+
+                    const customer = document.createElement("small");
+                    customer.textContent = "HomeFix Customer";
+
+                    card.append(stars, comment, customer);
+
+                    reviewContainer.appendChild(card);
+                });
+
+            } catch (error) {
+                reviewContainer.textContent = "Unable to load reviews.";
+                console.error(error);
+            }
+        }
+
+        loadProvider();
+
+    </script>
+
 </body>
+
 </html>

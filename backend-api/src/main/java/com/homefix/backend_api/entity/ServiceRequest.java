@@ -40,8 +40,21 @@ public class ServiceRequest {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
+    // Each service request is sent to a selected provider.
+    @ManyToOne
+    @JoinColumn(name = "provider_id")
+    private Provider provider;
+
+    // The service requested by the customer.
+    private String serviceType;
+
+    // Appointment times proposed by the provider.
+private LocalDateTime proposedTimeOne;
+private LocalDateTime proposedTimeTwo;
+
     // JPA needs an empty constructor
-    public ServiceRequest() {}
+    public ServiceRequest() {
+    }
 
     // Automatically record when the request is created
     @PrePersist
@@ -124,4 +137,36 @@ public class ServiceRequest {
     public void setCustomer(Customer customer) {
         this.customer = customer;
     }
+
+    public Provider getProvider() {
+        return provider;
+    }
+
+    public void setProvider(Provider provider) {
+        this.provider = provider;
+    }
+
+    public String getServiceType() {
+        return serviceType;
+    }
+
+    public void setServiceType(String serviceType) {
+        this.serviceType = serviceType;
+    }
+
+    public LocalDateTime getProposedTimeOne() {
+    return proposedTimeOne;
+}
+
+public void setProposedTimeOne(LocalDateTime proposedTimeOne) {
+    this.proposedTimeOne = proposedTimeOne;
+}
+
+public LocalDateTime getProposedTimeTwo() {
+    return proposedTimeTwo;
+}
+
+public void setProposedTimeTwo(LocalDateTime proposedTimeTwo) {
+    this.proposedTimeTwo = proposedTimeTwo;
+}
 }

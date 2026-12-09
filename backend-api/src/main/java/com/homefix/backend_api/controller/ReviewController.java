@@ -1,13 +1,13 @@
 package com.homefix.backend_api.controller;
 
-
 import com.homefix.backend_api.entity.Review;
 import com.homefix.backend_api.service.ReviewService;
 
-import jakarta.validation.Valid;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import java.util.Optional;
 
 import java.util.List;
 
@@ -39,17 +39,46 @@ public class ReviewController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // Let an existing customer submit a review
+    // Require customers to review completed appointments.
     @PostMapping("/customers/{customerId}/reviews")
-    public ResponseEntity<Review> createReview(
+    public ResponseEntity<?> createReview(
             @PathVariable Long customerId,
-            @Valid @RequestBody Review review) {
+            @RequestBody Review review) {
 
-        // Save the review and return 201 if successful
-        // Return 404 if the customer doesn't exist
-        return reviewService.createReview(customerId, review)
-                .map(saved -> ResponseEntity.status(201).body(saved))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.badRequest().body(
+                Map.of("message",
+                        "Please submit a review through a completed appointment."));
+    }
+
+    // Submit a review for a completed appointment.
+    @PostMapping("/customers/{customerId}/appointments/{appointmentId}/reviews")
+    public ResponseEntity<?> createAppointmentReview(
+            @PathVariable Long customerId,
+            @PathVariable Long appointmentId,
+            @RequestBody Review review) {
+
+        try {
+
+            Optional<Review> saved = reviewService.createAppointmentReview(
+                    customerId, appointmentId, review);
+
+            if (saved.isEmpty()) {
+                return ResponseEntity.status(404).body(
+                        Map.of("message", "Appointment not found."));
+            }
+
+            return ResponseEntity.status(201).body(saved.get());
+
+        } catch (IllegalArgumentException error) {
+
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", error.getMessage()));
+
+        } catch (DataIntegrityViolationException error) {
+
+            return ResponseEntity.status(409).body(
+                    Map.of("message", "Review could not be saved. It may already exist."));
+        }
     }
 
     // Delete a review using its ID
@@ -64,7 +93,6 @@ public class ReviewController {
         return ResponseEntity.notFound().build();
     }
 
-    
     // Update an existing review
     @PutMapping("/reviews/{id}")
     public ResponseEntity<Review> updateReview(
@@ -77,4 +105,3 @@ public class ReviewController {
     }
 
 }
-

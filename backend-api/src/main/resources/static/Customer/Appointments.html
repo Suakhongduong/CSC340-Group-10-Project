@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -45,6 +45,25 @@
             </p>
 
         </div>
+
+
+        <!-- Customer quote requests -->
+        <section class="appointment-section">
+
+            <div class="appointment-heading">
+                <h2>My Quotes</h2>
+
+                <span class="appointment-status" id="quote-count">
+                    0 Quotes
+                </span>
+            </div>
+
+            <!-- JavaScript inserts quote cards here -->
+            <div id="customer-quotes"></div>
+
+            <p id="quotes-message" role="status"></p>
+
+        </section>
 
 
         <!-- Upcoming appointments -->
@@ -99,6 +118,141 @@
         const message =
             document.getElementById("appointments-message");
 
+        const quotesContainer =
+            document.getElementById("customer-quotes");
+
+        const quotesMessage =
+            document.getElementById("quotes-message");
+
+        let reviewedAppointments = [];
+
+
+        // Create a quote card using database information.
+        function createQuoteCard(request) {
+
+            const card = document.createElement("article");
+            card.className = "appointment-card";
+
+            const details = document.createElement("div");
+            details.className = "appointment-details";
+
+            // Display the quote status.
+            const status = document.createElement("span");
+            status.className = "blue-label";
+
+            if (request.status === "QUOTED") {
+                status.textContent = "QUOTE RECEIVED";
+            } else {
+                status.textContent = "AWAITING QUOTE";
+            }
+
+            // Display the provider's name.
+            const title = document.createElement("h2");
+            title.textContent = request.provider.name;
+
+            // Display the requested service.
+            const service = document.createElement("p");
+            service.textContent = `Service: ${request.serviceType}`;
+
+            // Display the project description.
+            const description = document.createElement("p");
+            description.textContent = request.description;
+
+            // Display the service address.
+            const address = document.createElement("p");
+            address.textContent = `Address: ${request.address}`;
+
+            // Display the quoted price.
+            const price = document.createElement("p");
+
+            if (request.status === "QUOTED" &&
+                request.estimatedPrice != null) {
+
+                price.textContent =
+                    `Estimated Price: $${Number(request.estimatedPrice).toFixed(2)}`;
+
+            } else {
+                price.textContent = "Waiting for provider's quote.";
+            }
+
+            details.append(
+                status, title, service,
+                description, address, price
+            );
+
+            // Only received quotes can be accepted.
+            if (request.status === "QUOTED" &&
+                request.estimatedPrice != null) {
+
+                // Create appointment time label.
+                const label = document.createElement("label");
+                label.textContent = "Select an appointment time:";
+                label.htmlFor = `appointment-time-${request.requestId}`;
+
+                // Create dropdown.
+                const timeSelect = document.createElement("select");
+                timeSelect.id = `appointment-time-${request.requestId}`;
+
+                const placeholder = document.createElement("option");
+                placeholder.value = "";
+                placeholder.textContent = "Choose an appointment time";
+
+                timeSelect.appendChild(placeholder);
+
+                // Retrieve the provider's offered times.
+                const offeredTimes = [
+                    request.proposedTimeOne,
+                    request.proposedTimeTwo
+                ];
+
+                offeredTimes.forEach(function (time) {
+
+                    if (time && new Date(time) > new Date()) {
+                        const option = document.createElement("option");
+
+                        option.value = time;
+                        option.textContent = new Date(time).toLocaleString();
+
+                        timeSelect.appendChild(option);
+                    }
+                });
+
+                // Create the accept button.
+                const button = document.createElement("button");
+
+                button.className = "main-button";
+                button.textContent = "Accept Quote";
+                button.disabled = true;
+
+                // Enable the button when a time is selected.
+                timeSelect.addEventListener("change", function () {
+                    button.disabled = timeSelect.value === "";
+                });
+
+                // Connect the button to the acceptQuote function.
+                button.addEventListener("click", function () {
+                    acceptQuote(
+                        request.requestId,
+                        timeSelect.value,
+                        button,
+                        timeSelect
+                    );
+                });
+
+                details.append(label, timeSelect, button);
+
+                if (timeSelect.options.length === 1) {
+                    const notice = document.createElement("p");
+                    notice.textContent = "No future appointment times available.";
+                    details.appendChild(notice);
+                }
+            }
+
+            card.appendChild(details);
+
+            return card;
+        }
+
 
         // Create an appointment card using database information.
         function createAppointmentCard(appointment) {
@@ -112,7 +266,7 @@
 
             const dateText = appointment.appointmentDate || "";
 
-            const dateParts = dateText.split("-");
+            const dateParts = dateText.split("T")[0].split("-");
 
             const day = document.createElement("strong");
             day.textContent = dateParts[2] || "--";
@@ -160,8 +314,50 @@
             address.textContent =
                 `Address: ${appointment.address || "Not provided"}`;
 
-            // Add all details to the appointment card.
             details.append(status, title, date, time, address);
+
+            // Only scheduled appointments can be cancelled.
+            if (appointment.status === "SCHEDULED" &&
+                new Date(appointment.appointmentDate) > new Date()) {
+
+                const cancelButton = document.createElement("button");
+
+                cancelButton.className = "main-button";
+                cancelButton.textContent = "Cancel Appointment";
+
+                cancelButton.addEventListener("click", function () {
+
+                    cancelAppointment(appointment.appointmentId);
+
+                });
+
+                details.appendChild(cancelButton);
+            }
+
+            // Only completed services can receive reviews.
+            if (appointment.status === "COMPLETED") {
+
+                const reviewButton = document.createElement("button");
+
+                reviewButton.className = "main-button";
+                if (reviewedAppointments.includes(appointment.appointmentId)) {
+
+                    reviewButton.textContent = "Review Submitted";
+                    reviewButton.disabled = true;
+
+                } else {
+
+                    reviewButton.textContent = "Leave a Review";
+                }
+
+                reviewButton.addEventListener("click", function () {
+
+                    showReviewForm(appointment, details, reviewButton);
+
+                });
+
+                details.appendChild(reviewButton);
+            }
 
             card.append(dateBox, details);
 
@@ -199,6 +395,21 @@
                 // Convert the JSON response into a JavaScript array.
                 const appointments = await response.json();
 
+                // Retrieve existing reviews from the database.
+                const reviewResponse = await fetch("/api/reviews");
+
+                if (!reviewResponse.ok) {
+                    message.textContent = "Unable to load review information.";
+                    return;
+                }
+
+                const reviews = await reviewResponse.json();
+
+                // Store the IDs of appointments already reviewed.
+                reviewedAppointments = reviews
+                    .filter(review => review.appointment !== null)
+                    .map(review => review.appointment.appointmentId);
+
                 // Clear existing appointment cards.
                 upcomingContainer.innerHTML = "";
                 completedContainer.innerHTML = "";
@@ -208,7 +419,7 @@
 
 
                 // Loop through each appointment.
-                appointments.forEach(function(appointment) {
+                appointments.forEach(function (appointment) {
 
                     const status =
                         (appointment.status || "").toUpperCase();
@@ -222,7 +433,7 @@
                         completedContainer.appendChild(card);
                         completedCount++;
 
-                    // Cancelled appointments are not shown.
+                        // Cancelled appointments are not shown.
                     } else if (status !== "CANCELLED") {
 
                         upcomingContainer.appendChild(
@@ -264,11 +475,326 @@
             }
         }
 
+        // Retrieve the customer's quote requests.
+        async function loadQuotes() {
+
+            if (!customerId) {
+                quotesMessage.textContent = "Please log in first.";
+                return;
+            }
+
+            quotesMessage.textContent = "Loading quotes...";
+
+            try {
+
+                const response = await fetch(
+                    `/api/customers/${customerId}/service-requests`
+                );
+
+                if (!response.ok) {
+                    quotesMessage.textContent =
+                        "Unable to load your quotes.";
+                    return;
+                }
+
+                const requests = await response.json();
+
+                quotesContainer.innerHTML = "";
+
+                let quoteCount = 0;
+
+                requests.forEach(function (request) {
+
+                    // Only display active requests with a provider.
+                    if (request.provider != null &&
+                        (request.status === "PENDING" ||
+                            request.status === "QUOTED")) {
+
+                        quotesContainer.appendChild(
+                            createQuoteCard(request)
+                        );
+
+                        quoteCount++;
+                    }
+
+                });
+
+                document.getElementById("quote-count").textContent =
+                    `${quoteCount} Quotes`;
+
+                if (quoteCount === 0) {
+                    quotesContainer.textContent =
+                        "You have no active quote requests.";
+                }
+
+                quotesMessage.textContent = "";
+
+            } catch (error) {
+
+                console.error("Quote loading error:", error);
+
+                quotesMessage.textContent =
+                    "Unable to connect to the server.";
+            }
+        }
+
+        // Accept a quote and schedule an appointment.
+        async function acceptQuote(
+            requestId, selectedTime, button, timeSelect) {
+
+            if (!customerId) {
+                quotesMessage.textContent = "Please log in first.";
+                return;
+            }
+
+            if (!selectedTime) {
+                quotesMessage.textContent =
+                    "Please select an appointment time.";
+                return;
+            }
+
+            // Ask the customer to confirm.
+            const confirmed = confirm(
+                "Are you sure you want to accept this quote?"
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            button.disabled = true;
+            timeSelect.disabled = true;
+            button.textContent = "Scheduling...";
+
+            try {
+
+                const response = await fetch(
+                    `/api/customers/${customerId}/service-requests/${requestId}/accept`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            selectedTime: selectedTime
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+
+                    const error = await response.json()
+                        .catch(() => ({}));
+
+                    quotesMessage.textContent =
+                        error.message || "Unable to schedule appointment.";
+
+                    button.disabled = false;
+                    timeSelect.disabled = false;
+                    button.textContent = "Accept Quote";
+
+                    return;
+                }
+
+                // Refresh both sections using database information.
+                await loadQuotes();
+                await loadAppointments();
+
+                quotesMessage.textContent =
+                    "Quote accepted! Appointment scheduled successfully.";
+
+            } catch (error) {
+
+                console.error("Scheduling error:", error);
+
+                quotesMessage.textContent =
+                    "Unable to confirm scheduling. Refresh and check your appointments.";
+
+                button.textContent = "Check Appointments";
+            }
+        }
+
+        // Cancel an upcoming appointment.
+        async function cancelAppointment(appointmentId) {
+
+            const confirmed = confirm(
+                "Are you sure you want to cancel this appointment?"
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    `/api/appointments/${appointmentId}/cancel`,
+                    {
+                        method: "PUT"
+                    }
+                );
+
+                if (!response.ok) {
+                    message.textContent =
+                        "Unable to cancel appointment.";
+                    return;
+                }
+
+                // Refresh the appointment list.
+                await loadAppointments();
+
+                message.textContent =
+                    "Appointment cancelled successfully!";
+
+            } catch (error) {
+
+                console.error("Cancellation error:", error);
+
+                message.textContent =
+                    "Unable to connect to the server.";
+            }
+        }
+
+        // Display the review form.
+        function showReviewForm(appointment, details, reviewButton) {
+
+            reviewButton.disabled = true;
+
+            const form = document.createElement("form");
+
+            const ratingLabel = document.createElement("label");
+            ratingLabel.textContent = "Select your rating:";
+
+            const rating = document.createElement("select");
+            rating.required = true;
+
+            for (let i = 5; i >= 1; i--) {
+
+                const option = document.createElement("option");
+
+                option.value = i;
+                option.textContent = `${i} / 5 Stars`;
+
+                rating.appendChild(option);
+            }
+
+            const comment = document.createElement("textarea");
+
+            comment.placeholder = "Write about your experience...";
+            comment.required = true;
+            comment.rows = 4;
+
+            const submitButton = document.createElement("button");
+
+            submitButton.type = "submit";
+            submitButton.className = "main-button";
+            submitButton.textContent = "Submit Review";
+
+            const cancelButton = document.createElement("button");
+
+            cancelButton.type = "button";
+            cancelButton.textContent = "Cancel";
+
+            cancelButton.addEventListener("click", function () {
+
+                form.remove();
+                reviewButton.disabled = false;
+
+            });
+
+            form.append(
+                ratingLabel,
+                rating,
+                comment,
+                submitButton,
+                cancelButton
+            );
+
+            details.appendChild(form);
+
+            form.addEventListener("submit", function (event) {
+
+                event.preventDefault();
+
+                submitReview(
+                    appointment.appointmentId,
+                    Number(rating.value),
+                    comment.value,
+                    submitButton
+                );
+
+            });
+        }
+
+        // Submit a review to the Spring Boot API.
+        async function submitReview(
+            appointmentId, rating, comment, submitButton) {
+
+            if (!comment.trim()) {
+                message.textContent = "Please write a review.";
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
+
+            try {
+
+                const response = await fetch(
+                    `/api/customers/${customerId}/appointments/${appointmentId}/reviews`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            rating: rating,
+                            comment: comment.trim()
+                        })
+                    }
+                );
+
+                // Handle backend validation errors.
+                if (!response.ok) {
+
+                    const error = await response.json()
+                        .catch(() => ({}));
+
+                    message.textContent =
+                        error.message || "Unable to submit review.";
+
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Submit Review";
+
+                    return;
+                }
+
+                // Refresh the appointment list.
+                await loadAppointments();
+
+                message.textContent =
+                    "Review submitted successfully!";
+
+            } catch (error) {
+
+                console.error("Review submission error:", error);
+
+                message.textContent =
+                    "Unable to confirm submission. Please refresh.";
+
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Review";
+            }
+        }
+
+
 
         // Automatically load appointments when the page opens.
         loadAppointments();
+        loadQuotes();
 
     </script>
 
 </body>
+
 </html>

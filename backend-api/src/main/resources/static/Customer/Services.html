@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -62,127 +63,151 @@
 
         <div class="service-search">
 
-            <input
-                type="search"
-                placeholder="Search services..."
-            >
+            <input type="search" id="service-search" placeholder="Search services..." aria-label="Search services">
 
-            <select>
-
-                <option>
-                    All Services
-                </option>
-
-                <option>
-                    Plumbing
-                </option>
-
-                <option>
-                    Electrical
-                </option>
-
-                <option>
-                    Handyman
-                </option>
-
-                <option>
-                    Home Repairs
-                </option>
-
+            <select id="service-filter">
+                <option value="">All Services</option>
             </select>
+
+            <button id="search-button" class="main-button">
+                Search
+            </button>
 
         </div>
 
+        <p id="services-message" role="status"></p>
 
-        <section class="service-grid">
-
-            <article class="service-card">
-
-                <h2>
-                    Plumbing
-                </h2>
-
-                <p>
-                    Get help with leaks, drains, faucets,
-                    pipes, toilets, and water heaters.
-                </p>
-
-                <a
-                    href="Providers.html"
-                    class="card-link"
-                >
-                    Browse Plumbers →
-                </a>
-
-            </article>
-
-
-            <article class="service-card">
-
-                <h2>
-                    Electrical
-                </h2>
-
-                <p>
-                    Find professionals for outlets,
-                    lighting, wiring, and installations.
-                </p>
-
-                <a
-                    href="Providers.html"
-                    class="card-link"
-                >
-                    Browse Electricians →
-                </a>
-
-            </article>
-
-
-            <article class="service-card">
-
-                <h2>
-                    Handyman
-                </h2>
-
-                <p>
-                    Get assistance with furniture assembly,
-                    mounting, and everyday repairs.
-                </p>
-
-                <a
-                    href="Providers.html"
-                    class="card-link"
-                >
-                    Browse Handymen →
-                </a>
-
-            </article>
-
-
-            <article class="service-card">
-
-
-                <h2>
-                    Home Repairs
-                </h2>
-
-                <p>
-                    Find help with general home maintenance
-                    and household repair projects.
-                </p>
-
-                <a
-                    href="Providers.html"
-                    class="card-link"
-                >
-                    Browse Professionals →
-                </a>
-
-            </article>
-
+        <section class="service-grid" id="service-results">
         </section>
 
+
+
+
     </main>
+    <script>
+        const searchInput = document.getElementById("service-search");
+        const serviceFilter = document.getElementById("service-filter");
+        const results = document.getElementById("service-results");
+        const message = document.getElementById("services-message");
+
+        let providers = [];
+
+
+        // Retrieve providers from the API.
+        async function loadProviders() {
+            try {
+                const response = await fetch("/api/providers");
+
+                if (!response.ok) {
+                    message.textContent = "Unable to load services.";
+                    return;
+                }
+
+                providers = await response.json();
+
+                populateServiceFilter();
+
+                // Retrieve the search term from the customer home page.
+                const params = new URLSearchParams(window.location.search);
+
+                searchInput.value = params.get("search") || "";
+
+                displayServices();
+
+            } catch (error) {
+                message.textContent = "Unable to connect to the server.";
+                console.error(error);
+            }
+        }
+
+        // Display services using real provider data.
+        function displayServices() {
+
+            results.innerHTML = "";
+            message.textContent = "";
+
+            const searchTerm = searchInput.value.trim().toLowerCase();
+            const selectedService = serviceFilter.value;
+
+            // Get unique service types and filter them.
+            const serviceTypes = [...new Set(
+                providers.map(provider => provider.serviceType)
+                    .filter(type => type && type.trim())
+            )].filter(function (type) {
+
+                const matchesSearch =
+                    type.toLowerCase().includes(searchTerm);
+
+                const matchesFilter =
+                    selectedService === "" || type === selectedService;
+
+                return matchesSearch && matchesFilter;
+            });
+
+            // Create a card for each matching service.
+            serviceTypes.forEach(function (serviceType) {
+
+                const card = document.createElement("article");
+                card.className = "service-card";
+
+                const title = document.createElement("h2");
+                title.textContent = serviceType;
+
+                const description = document.createElement("p");
+
+                const matchingProviders = providers.filter(
+                    provider => provider.serviceType === serviceType
+                );
+
+                description.textContent =
+                    `${matchingProviders.length} provider(s) available`;
+
+                const link = document.createElement("a");
+                link.className = "card-link";
+                link.textContent = "Browse Providers →";
+
+                link.href = "Providers.html?service=" +
+                    encodeURIComponent(serviceType);
+
+                card.append(title, description, link);
+                results.appendChild(card);
+            });
+
+            // Display a message if no services match.
+            if (serviceTypes.length === 0) {
+                message.textContent = "No matching services found.";
+            }
+        }
+
+        // Populate the dropdown with services from the database.
+        function populateServiceFilter() {
+
+            const serviceTypes = [...new Set(
+                providers.map(provider => provider.serviceType)
+                    .filter(type => type && type.trim())
+            )];
+
+            serviceTypes.forEach(function (serviceType) {
+
+                const option = document.createElement("option");
+
+                option.value = serviceType;
+                option.textContent = serviceType;
+
+                serviceFilter.appendChild(option);
+            });
+        }
+
+        // Search when the customer clicks the search button.
+        document.getElementById("search-button")
+            .addEventListener("click", displayServices);
+
+        // Filter when the customer changes the dropdown.
+        serviceFilter.addEventListener("change", displayServices);
+
+        loadProviders();
+    </script>
 
 </body>
+
 </html>

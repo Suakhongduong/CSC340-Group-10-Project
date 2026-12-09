@@ -4,11 +4,15 @@ import com.homefix.backend_api.entity.Customer;
 import com.homefix.backend_api.entity.ServiceRequest;
 import com.homefix.backend_api.repository.CustomerRepository;
 import com.homefix.backend_api.repository.ServiceRequestRepository;
+import com.homefix.backend_api.entity.Provider;
+import com.homefix.backend_api.repository.ProviderRepository;
 
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Service
 public class ServiceRequestService {
@@ -16,14 +20,17 @@ public class ServiceRequestService {
     // These repositories help us communicate with the database
     private final ServiceRequestRepository requestRepository;
     private final CustomerRepository customerRepository;
+    private final ProviderRepository providerRepository;
 
     // Spring automatically connects our repositories
     public ServiceRequestService(
             ServiceRequestRepository requestRepository,
-            CustomerRepository customerRepository) {
+            CustomerRepository customerRepository,
+            ProviderRepository providerRepository) {
 
         this.requestRepository = requestRepository;
         this.customerRepository = customerRepository;
+        this.providerRepository = providerRepository;
     }
 
     // Get every service request
@@ -36,28 +43,67 @@ public class ServiceRequestService {
         return requestRepository.findById(id);
     }
 
-    // Let a customer create a service request
+    // Let a customer request a quote from a provider.
     public Optional<ServiceRequest> createRequest(
             Long customerId, ServiceRequest request) {
 
-        // First, check if the customer exists
+        // Check if the customer exists.
         Optional<Customer> customer = customerRepository.findById(customerId);
 
         if (customer.isEmpty()) {
-            // Can't create a request without a valid customer
             return Optional.empty();
         }
 
-        // Connect the request to the customer
-        request.setCustomer(customer.get());
+        // Check if a provider was selected.
+        if (request.getProvider() == null ||
+                request.getProvider().getId() == null) {
 
-        // Let PostgreSQL generate the request ID
+            return Optional.empty();
+        }
+
+        // Check if the provider exists.
+        Optional<Provider> provider = providerRepository.findById(
+                request.getProvider().getId());
+
+        if (provider.isEmpty()) {
+            return Optional.empty();
+        }
+
+        // Validate the selected service.
+        if (provider.get().getServiceType() == null ||
+                !provider.get().getServiceType().equals(
+                        request.getServiceType())) {
+
+            throw new IllegalArgumentException(
+                    "Invalid service for the selected provider.");
+        }
+
+        // Validate the service address.
+        if (request.getAddress() == null ||
+                request.getAddress().isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "Service address is required.");
+        }
+
+        // Connect the customer and provider.
+        request.setCustomer(customer.get());
+        request.setProvider(provider.get());
+
+        // Let PostgreSQL generate the ID.
         request.setRequestId(null);
 
-        // Every new request starts as pending
+        // New quote requests start as pending.
         request.setStatus("PENDING");
 
-        // Save the request to Neon
+        // Prices have not been determined yet.
+        request.setEstimatedPrice(null);
+        request.setFinalPrice(null);
+        request.setCreatedAt(null);
+        request.setProposedTimeOne(null);
+        request.setProposedTimeTwo(null);
+
+        // Save the request to Neon.
         return Optional.of(requestRepository.save(request));
     }
 
@@ -74,13 +120,11 @@ public class ServiceRequestService {
         return true;
     }
 
-    
     // Update a service request
     public Optional<ServiceRequest> updateRequest(
             Long id, ServiceRequest updatedRequest) {
 
-        Optional<ServiceRequest> existing =
-                requestRepository.findById(id);
+        Optional<ServiceRequest> existing = requestRepository.findById(id);
 
         if (existing.isEmpty()) {
             return Optional.empty();
@@ -103,11 +147,81 @@ public class ServiceRequestService {
         return Optional.of(requestRepository.save(request));
     }
 
+    // Allow a provider to submit a quote and appointment options.
+    public Optional<ServiceRequest> submitQuote(
+            Long requestId,
+            Long providerId,
+            BigDecimal price,
+            LocalDateTime proposedTimeOne,
+            LocalDateTime proposedTimeTwo) {
+
+        Optional<ServiceRequest> existing = requestRepository.findById(requestId);
+
+        if (existing.isEmpty()) {
+            return Optional.empty();
+        }
+
+        ServiceRequest request = existing.get();
+
+        // Make sure the request belongs to this provider.
+        if (request.getProvider() == null ||
+                !request.getProvider().getId().equals(providerId)) {
+
+            throw new IllegalArgumentException(
+                    "This request does not belong to this provider.");
+        }
+
+        // Validate the price.
+        if (price == null || price.signum() <= 0) {
+            throw new IllegalArgumentException(
+                    "Quote price must be greater than zero.");
+        }
+
+        // Validate the request status.
+        if (!"PENDING".equals(request.getStatus()) &&
+                !"QUOTED".equals(request.getStatus())) {
+
+            throw new IllegalArgumentException(
+                    "This request cannot receive a quote.");
+        }
+
+        // Make sure both appointment options are provided.
+        if (proposedTimeOne == null || proposedTimeTwo == null) {
+
+            throw new IllegalArgumentException(
+                    "Please provide two appointment options.");
+        }
+
+        // Both appointment times must be in the future.
+        LocalDateTime now = LocalDateTime.now();
+
+        if (!proposedTimeOne.isAfter(now) ||
+                !proposedTimeTwo.isAfter(now)) {
+
+            throw new IllegalArgumentException(
+                    "Appointment times must be in the future.");
+        }
+
+        // The two options must be different.
+        if (proposedTimeOne.equals(proposedTimeTwo)) {
+
+            throw new IllegalArgumentException(
+                    "Please provide two different appointment times.");
+        }
+
+        // Save the quote and appointment options.
+        request.setEstimatedPrice(price);
+        request.setProposedTimeOne(proposedTimeOne);
+        request.setProposedTimeTwo(proposedTimeTwo);
+        request.setStatus("QUOTED");
+
+        return Optional.of(requestRepository.save(request));
+    }
+
     // Cancel a request without deleting it
     public Optional<ServiceRequest> cancelRequest(Long id) {
 
-        Optional<ServiceRequest> existing =
-                requestRepository.findById(id);
+        Optional<ServiceRequest> existing = requestRepository.findById(id);
 
         if (existing.isEmpty()) {
             return Optional.empty();
@@ -118,7 +232,5 @@ public class ServiceRequestService {
 
         return Optional.of(requestRepository.save(request));
     }
-
-
 
 }

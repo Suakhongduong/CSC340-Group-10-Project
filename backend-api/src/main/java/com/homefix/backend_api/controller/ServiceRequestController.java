@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+
 
 @RestController
 @RequestMapping("/api")
@@ -20,6 +22,30 @@ public class ServiceRequestController {
     // Spring automatically provides the service
     public ServiceRequestController(ServiceRequestService requestService) {
         this.requestService = requestService;
+    }
+
+    // Retrieve requests assigned to a specific provider.
+    @GetMapping("/providers/{providerId}/service-requests")
+    public List<ServiceRequest> getRequestsByProvider(
+            @PathVariable Long providerId) {
+
+        return requestService.getAllRequests()
+                .stream()
+                .filter(request -> request.getProvider() != null &&
+                        request.getProvider().getId().equals(providerId))
+                .toList();
+    }
+
+    // Retrieve service requests belonging to a customer.
+    @GetMapping("/customers/{customerId}/service-requests")
+    public List<ServiceRequest> getRequestsByCustomer(
+            @PathVariable Long customerId) {
+
+        return requestService.getAllRequests()
+                .stream()
+                .filter(request -> request.getCustomer() != null &&
+                        request.getCustomer().getCustomerId().equals(customerId))
+                .toList();
     }
 
     // Get all service requests
@@ -38,16 +64,35 @@ public class ServiceRequestController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // Let a customer submit a new service request
+    // Let a customer submit a quote request.
     @PostMapping("/customers/{customerId}/service-requests")
-    public ResponseEntity<ServiceRequest> createRequest(
+    public ResponseEntity<?> createRequest(
             @PathVariable Long customerId,
             @Valid @RequestBody ServiceRequest request) {
 
-        // Save the request if the customer exists
-        return requestService.createRequest(customerId, request)
-                .map(saved -> ResponseEntity.status(201).body(saved))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        try {
+
+            if (request.getProvider() == null ||
+                    request.getProvider().getId() == null) {
+
+                return ResponseEntity.badRequest()
+                        .body(Map.of("message", "Please select a provider."));
+            }
+
+            var saved = requestService.createRequest(customerId, request);
+
+            if (saved.isEmpty()) {
+                return ResponseEntity.status(404)
+                        .body(Map.of("message", "Customer or provider not found."));
+            }
+
+            return ResponseEntity.status(201).body(saved.get());
+
+        } catch (IllegalArgumentException error) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", error.getMessage()));
+        }
     }
 
     // Delete a service request
@@ -62,7 +107,6 @@ public class ServiceRequestController {
         return ResponseEntity.notFound().build();
     }
 
-    
     // Update a service request
     @PutMapping("/service-requests/{id}")
     public ResponseEntity<ServiceRequest> updateRequest(
@@ -72,6 +116,36 @@ public class ServiceRequestController {
         return requestService.updateRequest(id, updatedRequest)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    // Allow a provider to submit a quote and appointment options.
+    @PutMapping("/providers/{providerId}/service-requests/{requestId}/quote")
+    public ResponseEntity<?> submitQuote(
+            @PathVariable Long providerId,
+            @PathVariable Long requestId,
+            @RequestBody ServiceRequest quote) {
+
+        try {
+
+            var saved = requestService.submitQuote(
+                    requestId,
+                    providerId,
+                    quote.getEstimatedPrice(),
+                    quote.getProposedTimeOne(),
+                    quote.getProposedTimeTwo());
+
+            if (saved.isEmpty()) {
+                return ResponseEntity.status(404)
+                        .body(Map.of("message", "Service request not found."));
+            }
+
+            return ResponseEntity.ok(saved.get());
+
+        } catch (IllegalArgumentException error) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", error.getMessage()));
+        }
     }
 
     // Cancel a service request
@@ -85,4 +159,3 @@ public class ServiceRequestController {
     }
 
 }
-

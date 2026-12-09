@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,139 +48,68 @@
             <div class="page-title">
 
                 <span class="blue-label">
-                    REQUEST SERVICE
+                    REQUEST QUOTE
                 </span>
 
-                <h1>
-                    Schedule a HomeFix service
-                </h1>
+                <h1>Request a Service Quote</h1>
 
-                <p>
-                    Provide a few details about your project.
-                </p>
+                <p>Provide a few details about your project to receive a quote.</p>
 
             </div>
+
 
 
             <div class="selected-provider">
 
-                <div class="provider-initials">
-                    MJ
+                <div class="provider-initials" id="provider-initials">
                 </div>
 
                 <div>
 
-                    <strong>
-                        Marcus Johnson
-                    </strong>
+                    <strong id="provider-name"></strong>
 
-                    <p>
-                        Licensed Plumber
-                    </p>
+                    <p id="provider-service"></p>
 
                 </div>
 
             </div>
 
 
-            <form>
+            <form id="quote-form">
 
-                <label>
+                <label for="service-needed">
                     Service Needed
                 </label>
 
-                <select>
-
-                    <option>
-                        Plumbing Repair
-                    </option>
-
-                    <option>
-                        Drain Repair
-                    </option>
-
-                    <option>
-                        Faucet Installation
-                    </option>
-
-                    <option>
-                        Water Heater
-                    </option>
-
+                <select id="service-needed" required>
                 </select>
 
-
-                <label>
+                <label for="description">
                     Describe Your Project
                 </label>
 
-                <textarea
-                    rows="5"
-                    placeholder="Tell the professional what you need help with..."
-                ></textarea>
+                <textarea id="description" rows="5" placeholder="Tell the professional what you need help with..."
+                    required></textarea>
 
-
-                <label>
-                    Preferred Date
+                <label for="address">
+                    Service Address
                 </label>
 
-                <input
-                    type="date"
-                >
-
-
-                <label>
-                    Preferred Time
-                </label>
-
-                <select>
-
-                    <option>
-                        Select a time
-                    </option>
-
-                    <option>
-                        9:00 AM
-                    </option>
-
-                    <option>
-                        11:00 AM
-                    </option>
-
-                    <option>
-                        1:00 PM
-                    </option>
-
-                    <option>
-                        3:00 PM
-                    </option>
-
-                    <option>
-                        5:00 PM
-                    </option>
-
-                </select>
-
+                <input type="text" id="address" placeholder="Enter your service address" required>
 
                 <div class="quote-summary">
 
-                    <span>
-                        Estimated starting rate
-                    </span>
+                    <span>Provider's hourly rate</span>
 
-                    <strong>
-                        $85/hr
-                    </strong>
+                    <strong id="provider-price"></strong>
 
                 </div>
 
+                <button type="submit" class="main-button" disabled>
+                    Request Quote
+                </button>
 
-                <a
-                    href="Appointments.html"
-                    class="main-button"
-                >
-                    Accept Quote & Schedule
-                </a>
+                <p id="quote-message" role="status"></p>
 
             </form>
 
@@ -187,5 +117,155 @@
 
     </main>
 
+    <script>
+
+        const params = new URLSearchParams(window.location.search);
+        const providerId = params.get("id");
+
+        const message = document.getElementById("quote-message");
+        const quoteForm = document.getElementById("quote-form");
+        const submitButton = quoteForm.querySelector("button");
+        const customerId = sessionStorage.getItem("customerId");
+
+        async function loadProvider() {
+
+            if (!providerId || !/^[1-9]\d*$/.test(providerId)) {
+                message.textContent = "Invalid provider ID.";
+                return;
+            }
+
+            try {
+
+                const response = await fetch("/api/providers/" + providerId);
+
+                if (response.status === 404) {
+                    message.textContent = "Provider not found.";
+                    return;
+                }
+
+                if (!response.ok) {
+                    message.textContent = "Unable to load provider.";
+                    return;
+                }
+
+                const provider = await response.json();
+
+                document.getElementById("provider-name").textContent =
+                    provider.name;
+
+                document.getElementById("provider-initials").textContent =
+                    provider.name.substring(0, 2).toUpperCase();
+
+                document.getElementById("provider-service").textContent =
+                    provider.serviceType || "Service not specified";
+
+                document.getElementById("provider-price").textContent =
+                    provider.hourlyRate != null
+                        ? "$" + provider.hourlyRate + "/hr"
+                        : "Price not available";
+
+                if (provider.serviceType) {
+                    const option = document.createElement("option");
+
+                    option.value = provider.serviceType;
+                    option.textContent = provider.serviceType;
+
+                    document.getElementById("service-needed")
+                        .appendChild(option);
+
+                    submitButton.disabled = false;
+                }
+
+            } catch (error) {
+
+                message.textContent = "Unable to load provider information.";
+                console.error(error);
+
+            }
+        }
+
+        // Submit a quote request.
+        quoteForm.addEventListener("submit", async function (event) {
+
+            event.preventDefault();
+
+            if (!customerId) {
+                message.textContent = "Please log in before requesting a quote.";
+                return;
+            }
+
+            const description =
+                document.getElementById("description").value.trim();
+
+            const address =
+                document.getElementById("address").value.trim();
+
+            const serviceType =
+                document.getElementById("service-needed").value;
+
+            if (!description || !address || !serviceType) {
+                message.textContent = "Please complete all required fields.";
+                return;
+            }
+
+            const request = {
+                description: description,
+                address: address,
+                serviceType: serviceType,
+                provider: {
+                    id: Number(providerId)
+                }
+            };
+
+            submitButton.disabled = true;
+            message.textContent = "Submitting quote request...";
+
+            try {
+
+                const response = await fetch(
+                    "/api/customers/" + customerId + "/service-requests",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(request)
+                    }
+                );
+
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+
+                    message.textContent =
+                        error.message || "Unable to submit quote request.";
+
+                    submitButton.disabled = false;
+                    return;
+                }
+
+                const savedRequest = await response.json();
+
+                message.textContent =
+                    "Quote request submitted successfully! Request #" +
+                    savedRequest.requestId;
+
+                submitButton.textContent = "Quote Requested";
+
+                console.log(savedRequest);
+
+            } catch (error) {
+
+                message.textContent = "Unable to connect to the server.";
+                submitButton.disabled = false;
+                console.error(error);
+
+            }
+        });
+
+        loadProvider();
+
+    </script>
+
 </body>
+
 </html>

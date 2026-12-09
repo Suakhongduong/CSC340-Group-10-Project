@@ -31,8 +31,19 @@ public class Review {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
+    // One provider can receive multiple reviews.
+    @ManyToOne
+    @JoinColumn(name = "provider_id")
+    private Provider provider;
+
+    // Each appointment can have one review.
+    @OneToOne
+    @JoinColumn(name = "appointment_id", unique = true)
+    private Appointment appointment;
+
     // JPA needs an empty constructor
-    public Review() {}
+    public Review() {
+    }
 
     // Set the creation date before saving a new review
     @PrePersist
@@ -82,5 +93,21 @@ public class Review {
 
     public void setCustomer(Customer customer) {
         this.customer = customer;
+    }
+
+    public Provider getProvider() {
+        return provider;
+    }
+
+    public void setProvider(Provider provider) {
+        this.provider = provider;
+    }
+
+    public Appointment getAppointment() {
+        return appointment;
+    }
+
+    public void setAppointment(Appointment appointment) {
+        this.appointment = appointment;
     }
 }

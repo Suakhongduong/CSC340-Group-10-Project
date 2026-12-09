@@ -65,9 +65,21 @@
                     maintenance, and projects around your home.
                 </p>
 
-                <a href="Services.html" class="main-button">
-                    Find a Service
-                </a>
+                <form id="service-search-form" class="service-search"
+      action="Services.html" method="GET">
+
+    <input type="search"
+           id="service-search"
+           name="search"
+           placeholder="Search for plumbing, electrical..."
+           aria-label="Search for services"
+           required>
+
+    <button type="submit" class="main-button">
+        Search
+    </button>
+
+</form>
 
             </div>
 

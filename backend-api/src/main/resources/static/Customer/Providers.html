@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -62,326 +63,279 @@
 
         <div class="filter-bar">
 
-            <select>
-
-                <option>
-                    All Services
-                </option>
-
-                <option>
-                    Plumbing
-                </option>
-
-                <option>
-                    Electrical
-                </option>
-
-                <option>
-                    Handyman
-                </option>
-
+            <select id="service-filter">
+                <option value="">All Services</option>
             </select>
 
-
-            <select>
-
-                <option>
-                    Any Rating
-                </option>
-
-                <option>
-                    4+ Stars
-                </option>
-
-                <option>
-                    4.5+ Stars
-                </option>
-
+            <select id="rating-filter">
+                <option value="">Any Rating</option>
+                <option value="4">4+ Stars</option>
+                <option value="4.5">4.5+ Stars</option>
             </select>
 
-
-            <select>
-
-                <option>
-                    Any Price
-                </option>
-
-                <option>
-                    Under $75/hr
-                </option>
-
-                <option>
-                    $75-$100/hr
-                </option>
-
+            <select id="price-filter">
+                <option value="">Any Price</option>
+                <option value="under75">Under $75/hr</option>
+                <option value="75to100">$75-$100/hr</option>
+                <option value="over100">Over $100/hr</option>
             </select>
 
         </div>
 
+        <p id="providers-message" role="status"></p>
 
-        <section class="provider-grid">
-
-
-            <article class="provider-card">
-
-                <div class="provider-top">
-
-                    <div class="provider-initials">
-                        MJ
-                    </div>
-
-                    <div>
-
-                        <h2>
-                            Marcus Johnson
-                        </h2>
-
-                        <p>
-                            Licensed Plumber
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="provider-rating">
-                    ★ 4.9
-                    <span>
-                        38 reviews
-                    </span>
-                </div>
-
-
-                <p>
-                    Residential plumbing specialist with
-                    experience in repairs, maintenance,
-                    and installations.
-                </p>
-
-
-                <div class="tags">
-
-                    <span>Plumbing</span>
-                    <span>Water Heaters</span>
-                    <span>Drain Repair</span>
-
-                </div>
-
-
-                <div class="provider-bottom">
-
-                    <strong>
-                        From $85/hr
-                    </strong>
-
-                    <a
-                        href="Provider Profile.html"
-                        class="small-button"
-                    >
-                        View Profile
-                    </a>
-
-                </div>
-
-            </article>
-
-
-            <article class="provider-card">
-
-                <div class="provider-top">
-
-                    <div class="provider-initials">
-                        TE
-                    </div>
-
-                    <div>
-
-                        <h2>
-                            Taylor Electrical
-                        </h2>
-
-                        <p>
-                            Electrical Contractor
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="provider-rating">
-                    ★ 4.8
-                    <span>
-                        29 reviews
-                    </span>
-                </div>
-
-
-                <p>
-                    Residential electrical services
-                    including repairs, lighting,
-                    and installations.
-                </p>
-
-
-                <div class="tags">
-
-                    <span>Electrical</span>
-                    <span>Lighting</span>
-                    <span>Wiring</span>
-
-                </div>
-
-
-                <div class="provider-bottom">
-
-                    <strong>
-                        From $95/hr
-                    </strong>
-
-                    <a
-                        href="Provider Profile.html"
-                        class="small-button"
-                    >
-                        View Profile
-                    </a>
-
-                </div>
-
-            </article>
-
-
-            <article class="provider-card">
-
-                <div class="provider-top">
-
-                    <div class="provider-initials">
-                        JC
-                    </div>
-
-                    <div>
-
-                        <h2>
-                            James Carter
-                        </h2>
-
-                        <p>
-                            Handyman
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="provider-rating">
-                    ★ 4.7
-                    <span>
-                        21 reviews
-                    </span>
-                </div>
-
-
-                <p>
-                    Helping customers with household
-                    repairs, installations, and maintenance.
-                </p>
-
-
-                <div class="tags">
-
-                    <span>Handyman</span>
-                    <span>Repairs</span>
-                    <span>Assembly</span>
-
-                </div>
-
-
-                <div class="provider-bottom">
-
-                    <strong>
-                        From $65/hr
-                    </strong>
-
-                    <a
-                        href="Provider Profile.html"
-                        class="small-button"
-                    >
-                        View Profile
-                    </a>
-
-                </div>
-
-            </article>
-
-
-            <article class="provider-card">
-
-                <div class="provider-top">
-
-                    <div class="provider-initials">
-                        HP
-                    </div>
-
-                    <div>
-
-                        <h2>
-                            HomeCare Pros
-                        </h2>
-
-                        <p>
-                            Home Repair Specialist
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="provider-rating">
-                    ★ 4.6
-                    <span>
-                        17 reviews
-                    </span>
-                </div>
-
-
-                <p>
-                    General home maintenance and repair
-                    services for everyday household projects.
-                </p>
-
-
-                <div class="tags">
-
-                    <span>Repairs</span>
-                    <span>Maintenance</span>
-                    <span>Handyman</span>
-
-                </div>
-
-
-                <div class="provider-bottom">
-
-                    <strong>
-                        From $75/hr
-                    </strong>
-
-                    <a
-                        href="Provider Profile.html"
-                        class="small-button"
-                    >
-                        View Profile
-                    </a>
-
-                </div>
-
-            </article>
-
+        <section class="provider-grid" id="provider-results">
         </section>
+
+        <script>
+
+            const results = document.getElementById("provider-results");
+            const message = document.getElementById("providers-message");
+            const serviceFilter = document.getElementById("service-filter");
+            const priceFilter = document.getElementById("price-filter");
+            const ratingFilter = document.getElementById("rating-filter");
+
+            let providers = [];
+            let reviews = [];
+
+            // Get the service selected on the previous page.
+            const params = new URLSearchParams(window.location.search);
+            const selectedService = params.get("service") || "";
+
+            // Retrieve providers from the API.
+            async function loadProviders() {
+
+                message.textContent = "Loading providers...";
+
+                try {
+                    const response = await fetch("/api/providers");
+
+                    if (!response.ok) {
+                        message.textContent = "Unable to load providers.";
+                        return;
+                    }
+
+                    providers = await response.json();
+
+                    // Retrieve reviews from the database.
+                    const reviewResponse = await fetch("/api/reviews");
+
+                    if (!reviewResponse.ok) {
+                        message.textContent = "Unable to load reviews.";
+                        return;
+                    }
+
+                    reviews = await reviewResponse.json();
+
+                    populateServiceFilter();
+
+                    // Find providers offering the selected service.
+                    const matchingProviders = providers.filter(function (provider) {
+                        return selectedService === "" ||
+                            provider.serviceType === selectedService;
+                    });
+
+                    message.textContent = "";
+
+                    if (matchingProviders.length === 0) {
+                        message.textContent = "No matching providers found.";
+                    }
+
+                    displayProviders(matchingProviders);
+
+                } catch (error) {
+                    message.textContent = "Unable to connect to the server.";
+                    console.error(error);
+                }
+            }
+
+            // Display providers on the page.
+            function displayProviders(matchingProviders) {
+
+                results.innerHTML = "";
+
+                matchingProviders.forEach(function (provider) {
+
+                    const card = document.createElement("article");
+                    card.className = "provider-card";
+
+                    const top = document.createElement("div");
+                    top.className = "provider-top";
+
+                    const initials = document.createElement("div");
+                    initials.className = "provider-initials";
+                    initials.textContent = provider.name.substring(0, 2).toUpperCase();
+
+                    const info = document.createElement("div");
+
+                    const name = document.createElement("h2");
+                    name.textContent = provider.name;
+
+                    const service = document.createElement("p");
+                    service.textContent = provider.serviceType;
+
+                    info.append(name, service);
+                    top.append(initials, info);
+
+                    // Display the provider's rating.
+                    const ratingData = getProviderRating(provider.id);
+
+                    const rating = document.createElement("div");
+                    rating.className = "provider-rating";
+
+                    if (ratingData.count === 0) {
+                        rating.textContent = "No reviews yet";
+                    } else {
+                        rating.textContent = "★ " + ratingData.average.toFixed(1);
+
+                        const reviewCount = document.createElement("span");
+                        reviewCount.textContent = ratingData.count + " reviews";
+
+                        rating.appendChild(reviewCount);
+                    }
+
+                    // Provider description.
+                    const description = document.createElement("p");
+                    description.textContent = provider.bio || "No description available.";
+
+                    // Service category.
+                    const tags = document.createElement("div");
+                    tags.className = "tags";
+
+                    const tag = document.createElement("span");
+                    tag.textContent = provider.serviceType;
+
+                    tags.appendChild(tag);
+
+                    // Price and profile button.
+                    const bottom = document.createElement("div");
+                    bottom.className = "provider-bottom";
+
+                    const price = document.createElement("strong");
+                    price.textContent = provider.hourlyRate != null
+                        ? `$${provider.hourlyRate}/hr`
+                        : "Price not available";
+
+                    const link = document.createElement("a");
+                    link.className = "small-button";
+                    link.textContent = "View Profile";
+                    link.href = "Provider Profile.html?id=" + provider.id;
+
+                    bottom.append(price, link);
+
+                    card.append(top, rating, description, tags, bottom);
+                    results.appendChild(card);
+                });
+            }
+
+            // Populate the service dropdown.
+            function populateServiceFilter() {
+
+                const serviceTypes = [...new Set(
+                    providers.map(provider => provider.serviceType)
+                        .filter(type => type && type.trim())
+                )];
+
+                serviceTypes.forEach(function (serviceType) {
+
+                    const option = document.createElement("option");
+
+                    option.value = serviceType;
+                    option.textContent = serviceType;
+
+                    serviceFilter.appendChild(option);
+                });
+
+                serviceFilter.value = selectedService;
+            }
+
+            // Filter providers by service, price, and rating.
+            function filterProviders() {
+
+                const selectedCategory = serviceFilter.value;
+                const selectedPrice = priceFilter.value;
+                const selectedRating = ratingFilter.value;
+
+                const matchingProviders = providers.filter(function (provider) {
+
+                    // Check service category.
+                    const matchesService =
+                        selectedCategory === "" ||
+                        provider.serviceType === selectedCategory;
+
+                    // Check hourly price.
+                    let matchesPrice = true;
+
+                    if (selectedPrice !== "" && provider.hourlyRate == null) {
+                        matchesPrice = false;
+                    } else if (selectedPrice === "under75") {
+                        matchesPrice = provider.hourlyRate < 75;
+                    } else if (selectedPrice === "75to100") {
+                        matchesPrice = provider.hourlyRate >= 75 &&
+                            provider.hourlyRate <= 100;
+                    } else if (selectedPrice === "over100") {
+                        matchesPrice = provider.hourlyRate > 100;
+                    }
+
+                    // Check average rating.
+                    const ratingData = getProviderRating(provider.id);
+
+                    const matchesRating =
+                        selectedRating === "" ||
+                        (ratingData.count > 0 &&
+                            ratingData.average >= Number(selectedRating));
+
+                    return matchesService && matchesPrice && matchesRating;
+                });
+
+                message.textContent = "";
+
+                if (matchingProviders.length === 0) {
+                    message.textContent = "No matching providers found.";
+                }
+
+                displayProviders(matchingProviders);
+            }
+
+            serviceFilter.addEventListener("change", filterProviders);
+
+            priceFilter.addEventListener("change", filterProviders);
+
+            ratingFilter.addEventListener("change", filterProviders);
+
+            // Calculate the average rating for a provider.
+            function getProviderRating(providerId) {
+
+                const matchingReviews = reviews.filter(function (review) {
+                    return review.provider !== null &&
+                        review.provider.id === providerId;
+                });
+
+                if (matchingReviews.length === 0) {
+                    return {
+                        average: 0,
+                        count: 0
+                    };
+                }
+
+                let total = 0;
+
+                matchingReviews.forEach(function (review) {
+                    total += review.rating;
+                });
+
+                return {
+                    average: total / matchingReviews.length,
+                    count: matchingReviews.length
+                };
+            }
+
+            loadProviders();
+
+        </script>
 
     </main>
 
 </body>
+
 </html>
