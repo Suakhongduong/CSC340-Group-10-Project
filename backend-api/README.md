@@ -3,8 +3,7 @@
 ## UML Class Diagram
 
 
-
-![HomeFix Now UML Class Diagram](backend-api/UML%20class.jpeg)
+![UML Class Diagram](./UML%20class.jpeg)
 
 ## API Overview
 
